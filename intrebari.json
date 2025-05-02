@@ -1,0 +1,102 @@
+[
+  {
+    "intrebare": "Care este rolul procesorului (CPU) într-un calculator?",
+    "variante": [
+      "Stochează datele permanent",
+      "Execută instrucțiunile programelor",
+      "Gestionează conexiunile la internet",
+      "Oferă alimentare cu energie componentelor"
+    ],
+    "corect": 1
+  },
+  {
+    "intrebare": "Ce componentă este responsabilă cu stocarea permanentă a datelor?",
+    "variante": [
+      "RAM",
+      "Placa video",
+      "SSD/HDD",
+      "Sursa de alimentare"
+    ],
+    "corect": 2
+  },
+  {
+    "intrebare": "Ce înseamnă acronimul RAM?",
+    "variante": [
+      "Read Access Machine",
+      "Random Access Memory",
+      "Rapid Action Module",
+      "Running Active Memory"
+    ],
+    "corect": 1
+  },
+  {
+    "intrebare": "Care este funcția plăcii video (GPU)?",
+    "variante": [
+      "Stochează sistemul de operare",
+      "Gestionează imaginea afișată pe monitor",
+      "Controlează tastatura și mouse-ul",
+      "Crește viteza internetului"
+    ],
+    "corect": 1
+  },
+  {
+    "intrebare": "Ce componentă furnizează energie tuturor celorlalte piese?",
+    "variante": [
+      "Sursa de alimentare",
+      "Placa de bază",
+      "Ventilatorul",
+      "Procesorul"
+    ],
+    "corect": 0
+  },
+  {
+    "intrebare": "Ce este un SSD comparativ cu un HDD?",
+    "variante": [
+      "Un tip mai vechi de RAM",
+      "Un tip de placă video integrată",
+      "Un tip de stocare mai rapid decât HDD-ul",
+      "O versiune portabilă de procesor"
+    ],
+    "corect": 2
+  },
+  {
+    "intrebare": "Ce componentă conectează toate celelalte componente ale calculatorului?",
+    "variante": [
+      "Placa de rețea",
+      "Placa de bază",
+      "Placa video",
+      "Sursa de alimentare"
+    ],
+    "corect": 1
+  },
+  {
+    "intrebare": "Care este scopul unui ventilator în calculator?",
+    "variante": [
+      "Crește viteza internetului",
+      "Răcește componentele pentru a preveni supraîncălzirea",
+      "Salvează fișierele în caz de pană",
+      "Mărește luminozitatea ecranului"
+    ],
+    "corect": 1
+  },
+  {
+    "intrebare": "Ce port este folosit de obicei pentru conectarea monitorului?",
+    "variante": [
+      "HDMI sau DisplayPort",
+      "Ethernet",
+      "USB",
+      "Jack audio"
+    ],
+    "corect": 0
+  },
+  {
+    "intrebare": "Ce înseamnă BIOS?",
+    "variante": [
+      "Basic Input Output System",
+      "Binary Integrated Operating Software",
+      "Backup Internal Operating System",
+      "Base Information On Storage"
+    ],
+    "corect": 0
+  }
+]

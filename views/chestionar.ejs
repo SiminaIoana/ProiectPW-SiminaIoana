@@ -1,0 +1,26 @@
+<div class="container">
+    <h1>Chestionar</h1>
+    
+    <form action="/rezultat-chestionar" method="POST">
+        <% intrebari.forEach((intrebare, index) => { %>
+            <div class="intrebare-container">
+                <h3><%= index + 1 %>. <%= intrebare.intrebare %></h3>
+                
+                <% intrebare.variante.forEach((varianta, varIndex) => { %>
+                    <div class="varianta-raspuns">
+                        <input 
+                            type="radio" 
+                            id="q<%= index %>_r<%= varIndex %>" 
+                            name="q<%= index %>" 
+                            value="<%= varIndex %>"
+                            required
+                        >
+                        <label for="q<%= index %>_r<%= varIndex %>"><%= varianta %></label>
+                    </div>
+                <% }); %>
+            </div>
+        <% }); %>
+        
+        <button type="submit" class="btn-submit">Trimite răspunsurile</button>
+    </form>
+</div>
