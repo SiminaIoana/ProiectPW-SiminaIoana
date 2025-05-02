@@ -28,16 +28,56 @@ app.get('/chestionar', (req, res) => {
     const intrebari = JSON.parse(rawdata);
     
     // Trimitem întrebările către view
-    res.render('chestionar', { intrebari: intrebari });
+    res.render('chestionar', {
+         title:"Chestionar despre Componente PC",
+         intrebari: intrebari 
+        });
 });
 
 // procesarea formularului
 app.post('/rezultat-chestionar', (req, res) => {
     // Afișăm răspunsurile pentru debugging
-    console.log(req.body);
+    raspunsuriUtilizator=req.body;
+
+    // Citim întrebările cu răspunsurile corecte
+    const rawdata = fs.readFileSync('intrebari.json');
+    const intrebari = JSON.parse(rawdata);
     
-    // Trimitem răspunsul simplu
-    res.send("Formular primit: " + JSON.stringify(req.body));
+    //raspunsurile corecte
+    let numarRaspunsuriCorecte=0;
+
+
+    //verificam raspunsul fiecarei intrebari
+    intrebari.forEach((intrebare,index)=>{
+        let raspunsU=raspunsuriUtilizator[`q${index}`];
+
+        if(raspunsU!==undefined)
+        {
+            let raspunsCorect=intrebare.corect;
+            let isCorect=0;
+            if(parseInt(raspunsU)===raspunsCorect)
+            { 
+                isCorect=1;
+            }
+
+            if(isCorect)
+            {
+                numarRaspunsuriCorecte++;
+            }
+        }
+    })
+
+    //procentaj
+    const procentajCorect=Math.round((numarRaspunsuriCorecte/intrebari.length)*100);
+
+    // Trimitem rezultatele către view
+    res.render('rezultat-chestionar', {
+        title: 'Rezultate Chestionar',
+        numarRaspunsuriCorecte: numarRaspunsuriCorecte,
+        totalIntrebari: intrebari.length,
+        procentajCorect: procentajCorect
+        
+    });
 });
 
 app.listen(port, () => console.log(`Serverul rulează la adresa http://localhost:${port}/`));
