@@ -1,10 +1,19 @@
 const express = require('express');
 const expressLayouts = require('express-ejs-layouts');
 const bodyParser = require('body-parser');
+const cookieParser = require('cookie-parser');
 const fs = require('fs').promises; // Folosim varianta cu promises pentru operații asincrone
 const app = express();
+app.use(cookieParser());
 const port = 6789;
 
+
+//utilizatori pentru autentificare tema2 Lab11
+const utilizatori={
+    "admin":"1234",
+    "ioana":"parola1",
+    "simina":"parola2"
+};
 // directorul 'views' va conține fișierele .ejs (html + js executat la server)
 app.set('view engine', 'ejs');
 
@@ -54,7 +63,19 @@ app.get('/chestionar', async (req, res) => {
 
 //procesarea autentificarii->verificare-autentificare
 app.post('/verificare-autentificare', (req,res) =>{
+    //verificarea numelui de utilizator
     console.log(req.body);
+    const {utilizator,parola}=req.body;
+
+    if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
+    {
+        res.send("Autentificarea a reusit!");
+
+    }
+    else{
+        res.send("Autentificare esuata!");
+    }
+    
     //res.send("Cererea a fost primita, Consola!!!");
     res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
 })
