@@ -1,6 +1,11 @@
 <div class="autentificare-class">
 <body>
     <h1>Formular de autentificare</h1>
+    <% if (mesajEroare) { %>
+        <div style="color: black;">
+          <%= mesajEroare %>
+        </div>
+      <% } %>
     <form action="/verificare-autentificare" method="POST">
         <label for="utilizator">Uilizator: </label>
         <input type="text" id="utilizator" name="utilizator" required><br><br>

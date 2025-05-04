@@ -38,7 +38,8 @@ app.get('/',(req,res)=>{
 //ruta catre pagina de autentificare
 app.get('/autentificare',(req,res)=>
 {
-    res.render('autentificare');
+    const mesajEroare=req.cookies.mesajEroare || null;
+    res.render('autentificare',{mesajEroare});
 })
 
 
@@ -69,15 +70,17 @@ app.post('/verificare-autentificare', (req,res) =>{
 
     if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
     {
-        res.send("Autentificarea a reusit!");
-
+        res.cookie('utilizator',utilizator);
+        //redirectionare catre pagina principala
+        res.redirect('/');
     }
     else{
-        res.send("Autentificare esuata!");
+        res.cookie('mesajEroare','Utilizator sau parola gresite!');
+        res.redirect('/autentificare');
     }
     
     //res.send("Cererea a fost primita, Consola!!!");
-    res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
+   // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
 })
 // procesarea formularului - varianta asincronă
 app.post('/rezultat-chestionar', async (req, res) => {
