@@ -19,7 +19,19 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // ruta principală
-app.get('/', (req, res) => res.send('Hello World'));
+//app.get('/', (req, res) => res.send('Hello World'));
+//ruta catre index
+
+app.get('/',(req,res)=>{
+    res.render('index')
+})
+
+//ruta catre pagina de autentificare
+app.get('/autentificare',(req,res)=>
+{
+    res.render('autentificare');
+})
+
 
 // ruta pentru chestionar - varianta asincronă
 app.get('/chestionar', async (req, res) => {
@@ -39,6 +51,13 @@ app.get('/chestionar', async (req, res) => {
     }
 });
 
+
+//procesarea autentificarii->verificare-autentificare
+app.post('/verificare-autentificare', (req,res) =>{
+    console.log(req.body);
+    //res.send("Cererea a fost primita, Consola!!!");
+    res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
+})
 // procesarea formularului - varianta asincronă
 app.post('/rezultat-chestionar', async (req, res) => {
     try {
