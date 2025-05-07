@@ -14,10 +14,9 @@ const utilizatori={
     "ioana":"parola1",
     "simina":"parola2"
 };
-// directorul 'views' va conține fișierele .ejs (html + js executat la server)
+
 app.set('view engine', 'ejs');
 
-// suport pentru layout-uri - implicit fișierul care reprezintă template-ul site-ului
 app.use(expressLayouts);
 
 // directorul 'public' va conține toate resursele accesibile direct de către client
@@ -32,13 +31,15 @@ app.use(bodyParser.urlencoded({ extended: true }));
 //ruta catre index
 
 app.get('/',(req,res)=>{
-    res.render('index')
+    const utilizator=req.cookies.utilizator || null;
+    res.render('index', {utilizator});  //se trimit datele despre utilizator cu tot cu nume
 })
 
 //ruta catre pagina de autentificare
 app.get('/autentificare',(req,res)=>
 {
     const mesajEroare=req.cookies.mesajEroare || null;
+    res.clearCookie("mesajEroare");
     res.render('autentificare',{mesajEroare});
 })
 
@@ -82,17 +83,17 @@ app.post('/verificare-autentificare', (req,res) =>{
     //res.send("Cererea a fost primita, Consola!!!");
    // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
 })
-// procesarea formularului - varianta asincronă
+// formula asincron
 app.post('/rezultat-chestionar', async (req, res) => {
     try {
         // Afișăm răspunsurile pentru debugging
         const raspunsuriUtilizator = req.body;
 
         // Citim întrebările cu răspunsurile corecte folosind metoda asincronă cu await
-        const rawdata = await fs.readFile('intrebari.json', 'utf8');  // await aici este esențial pentru asincron
+        const rawdata = await fs.readFile('intrebari.json', 'utf8');  
         const intrebari = JSON.parse(rawdata);
         
-        // Calculăm răspunsurile corecte
+        // Calculăm nr de răspunsuri corecte
         let numarRaspunsuriCorecte = 0;
 
         // Verificăm răspunsul fiecărei întrebări
