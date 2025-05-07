@@ -4,9 +4,22 @@ const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
 const fs = require('fs').promises; // Folosim varianta cu promises pentru operații asincrone
 const app = express();
+const session=require('express-session');
 app.use(cookieParser());
 const port = 6789;
 
+//configurare pentru sesiune
+app.use(session({
+    secret: 'cheie-secreta',
+    resave:false,
+    saveUninitialized:false
+}));
+
+//pentru ca toate view-urile sa vada sesiunea
+app.use((req, res, next) => {
+    res.locals.utilizator = req.session.utilizator || null;
+    next();
+});
 
 //utilizatori pentru autentificare tema2 Lab11
 const utilizatori={
@@ -31,8 +44,8 @@ app.use(bodyParser.urlencoded({ extended: true }));
 //ruta catre index
 
 app.get('/',(req,res)=>{
-    const utilizator=req.cookies.utilizator || null;
-    res.render('index', {utilizator});  //se trimit datele despre utilizator cu tot cu nume
+    //const utilizator=req.cookies.utilizator || null;
+    res.render('index');  //se trimit datele despre utilizator cu tot cu nume
 })
 
 //ruta catre pagina de autentificare
@@ -69,11 +82,13 @@ app.get('/chestionar', async (req, res) => {
 app.post('/verificare-autentificare', (req,res) =>{
     //verificarea numelui de utilizator
     console.log(req.body);
+    
     const {utilizator,parola}=req.body;
 
     if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
     {
-        res.cookie('utilizator',utilizator);
+        req.session.utilizator = utilizator; // salvăm în sesiune
+        //res.cookie('utilizator',utilizator);
         //redirectionare catre pagina principala
         res.redirect('/');
     }
@@ -124,6 +139,19 @@ app.post('/rezultat-chestionar', async (req, res) => {
         console.error('Eroare la procesarea rezultatelor:', error);
         res.status(500).send('Eroare la procesarea rezultatelor chestionarului');
     }
+});
+
+//delogare
+app.post('/logout', (req,res) =>{
+    req.session.destroy(err =>
+    {
+        if(err)
+        {
+            return res.send('Eroare la delogare');
+        }
+        res.redirect('/');
+    }
+    );
 });
 
 app.listen(port, () => console.log(`Serverul rulează la adresa http://localhost:${port}/`));

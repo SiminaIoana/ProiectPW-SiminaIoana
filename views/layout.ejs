@@ -15,6 +15,14 @@
   </header>
 
   <main>
+    <% if (utilizator) { %>
+      <div class="autentificare-info">
+          Autentificat ca: <strong><%= utilizator %></strong>
+          <form action="/logout" method="POST" style="display:inline;">
+              <button type="submit">Delogare</button>
+          </form>
+      </div>
+  <% } %>
     <%- body %> <!-- aici va fi inserat conținutul lui chestionar.ejs -->
   </main>
 
