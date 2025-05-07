@@ -39,6 +39,8 @@ app.get('/',(req,res)=>{
 app.get('/autentificare',(req,res)=>
 {
     const mesajEroare=req.cookies.mesajEroare || null;
+
+    //stergem cookie-ul, altfel va aparea "eroare" mereu in pagina de autentificare
     res.clearCookie("mesajEroare");
     res.render('autentificare',{mesajEroare});
 })
