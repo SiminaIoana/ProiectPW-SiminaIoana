@@ -12,21 +12,16 @@ const port = 6789;
 app.use(session({
     secret: 'cheie-secreta',
     resave:false,
-    saveUninitialized:false
+    saveUninitialized:true,
 }));
 
-//pentru ca toate view-urile sa vada sesiunea
-app.use((req, res, next) => {
-    res.locals.utilizator = req.session.utilizator || null;
-    next();
-});
 
-//utilizatori pentru autentificare tema2 Lab11
-const utilizatori={
-    "admin":"1234",
-    "ioana":"parola1",
-    "simina":"parola2"
-};
+// //utilizatori pentru autentificare tema2 Lab11
+// const utilizatori={
+//     "admin":"1234",
+//     "ioana":"parola1",
+//     "simina":"parola2"
+// };
 
 app.set('view engine', 'ejs');
 
@@ -39,12 +34,20 @@ app.use(express.static('public'));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+
+//pentru ca toate view-urile sa vada sesiunea
+ app.use((req, res, next) => {
+     res.locals.utilizator = req.session.utilizator;
+     res.locals.nume = req.session.utilizator?.nume || null;
+     res.locals.prenume = req.session.utilizator?.prenume || null;
+     next();
+ });
 // ruta principală
 //app.get('/', (req, res) => res.send('Hello World'));
 //ruta catre index
 
 app.get('/',(req,res)=>{
-    //const utilizator=req.cookies.utilizator || null;
+    const utilizator=req.cookies.utilizator || null;
     res.render('index');  //se trimit datele despre utilizator cu tot cu nume
 })
 
@@ -55,8 +58,10 @@ app.get('/autentificare',(req,res)=>
 
     //stergem cookie-ul, altfel va aparea "eroare" mereu in pagina de autentificare
     res.clearCookie("mesajEroare");
-    res.render('autentificare',{mesajEroare});
-})
+    res.render('autentificare',{
+        mesajEroare,
+});
+});
 
 
 // ruta pentru chestionar - varianta asincronă
@@ -69,7 +74,8 @@ app.get('/chestionar', async (req, res) => {
         // Trimitem întrebările către view
         res.render('chestionar', {
             title: "Chestionar despre Componente PC",
-            intrebari: intrebari 
+            intrebari: intrebari
+
         });
     } catch (error) {
         console.error('Eroare la citirea fișierului JSON:', error);
@@ -77,29 +83,61 @@ app.get('/chestionar', async (req, res) => {
     }
 });
 
+app.post("/verificare-autentificare", async(req, res) => {
+  console.log("Datele introduse la autentificare: ", req.body);
 
-//procesarea autentificarii->verificare-autentificare
-app.post('/verificare-autentificare', (req,res) =>{
-    //verificarea numelui de utilizator
-    console.log(req.body);
-    
-    const {utilizator,parola}=req.body;
-
-    if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
-    {
-        req.session.utilizator = utilizator; // salvăm în sesiune
-        //res.cookie('utilizator',utilizator);
-        //redirectionare catre pagina principala
+  const { username, parola } = req.body;
+try{
+  const rawdata=await fs.readFile('utilizatori.json','utf8');
+  const listaUtilizatori=JSON.parse(rawdata);
+  const user = listaUtilizatori.find ( u => u.username === username && u.parola === parola);
+  
+  if (user) {
+        req.session.utilizator = {
+            username: user.username,
+            nume: user.nume || "",
+            prenume: user.prenume || ""
+        };
         res.redirect('/');
     }
-    else{
-        res.cookie('mesajEroare','Utilizator sau parola gresite!');
-        res.redirect('/autentificare');
+    else {
+        res.cookie("mesajEroare", "Utilizator sau parola gresite!");
+        res.redirect("/autentificare");
     }
+
+
+}catch(error)
+{
+    console.error('Eroarea la citirea JSON:',error);
+    res.status(500).send('Eroare la incarcarea JSON');
+}
+
+  
+});
+
+
+// //procesarea autentificarii->verificare-autentificare
+// app.post('/verificare-autentificare', (req,res) =>{
+//     //verificarea numelui de utilizator
+//     console.log(req.body);
     
-    //res.send("Cererea a fost primita, Consola!!!");
-   // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
-})
+//     const {utilizator,parola}=req.body;
+
+//     if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
+//     {
+//         req.session.utilizator = utilizator; // salvăm în sesiune
+//         //res.cookie('utilizator',utilizator);
+//         //redirectionare catre pagina principala
+//         res.redirect('/');
+//     }
+//     else{
+//         res.cookie('mesajEroare','Utilizator sau parola gresite!');
+//         res.redirect('/autentificare');
+//     }
+    
+//     //res.send("Cererea a fost primita, Consola!!!");
+//    // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
+// })
 // formula asincron
 app.post('/rezultat-chestionar', async (req, res) => {
     try {

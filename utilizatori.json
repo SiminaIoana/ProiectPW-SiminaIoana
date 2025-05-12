@@ -1,10 +1,10 @@
 [
   
   {
-    "utilizator": "SiminaIoana",
+    "username": "SiminaIoana",
     "parola": "hello",
-    "fname": "Rusu",
-    "lastname": {},
+    "nume": "Rusu",
+    "prenume": "Simina",
     "email": "siminarusu33@gmail.com",
     "telefon": "0728333333",
     "sex": "feminin",
@@ -18,10 +18,10 @@
     "termeni": true
   },
   {
-    "utilizator": "SiminaIoana",
+    "username": "SiminaIoana",
     "parola": "1234",
-    "fname": "Rusu",
-    "lastname": {},
+    "nume": "Rusu",
+    "prenume":"Ioana",
     "email": "siminarusu698@gmail.com",
     "telefon": "0728333333",
     "sex": "feminin",
@@ -35,10 +35,10 @@
     "termeni": true
   },
   {
-    "utilizator": "Codrina",
+    "username": "Codrina",
     "parola": "heihei",
-    "fname": "Tabusca",
-    "lastname": {},
+    "nume": "Tabusca",
+    "prenume": "Codrina",
     "email": "codrina@gmail.com",
     "telefon": "0788888888",
     "sex": "feminin",
@@ -52,10 +52,10 @@
     "termeni": true
   },
   {
-    "utilizator": "Ioana",
+    "username": "Ioana",
     "parola": "hei",
-    "fname": "Plesca",
-    "lastname": {},
+    "nume": "Plesca",
+    "prenume": "Ioana",
     "email": "ioana@gmai.com",
     "telefon": "0740222222",
     "sex": "feminin",
@@ -69,10 +69,10 @@
     "termeni": true
   },
   {
-    "utilizator": "vasile",
+    "username": "Vasile",
     "parola": "hei",
-    "fname": "Lesan",
-    "lastname": {},
+    "nume": "Lesan",
+    "prenume":"Vasile",
     "email": "vasile@gmail.com",
     "telefon": "0722 222 222",
     "sex": "feminin",
@@ -86,10 +86,10 @@
     "termeni": true
   },
   {
-    "utilizator": "x",
+    "username": "x",
     "parola": "x",
-    "fname": "x",
-    "lastname": {},
+    "nume": "x",
+    "prenume": {},
     "email": "siminarusu698@gmail.com",
     "telefon": "07333333333",
     "sex": "feminin",

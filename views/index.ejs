@@ -1,9 +1,7 @@
 <div class="index-page">
     <body>
     
-        <% if(utilizator) { %>
-            <h2>Bine ai venit, <%= utilizator %>!</h2>
-        <% } else { %>
+        <% if(!utilizator) { %>
             <h2>Te rugăm să te autentifici!</h2>
             <a href="/autentificare">Autentificare</a>
        <% } %>

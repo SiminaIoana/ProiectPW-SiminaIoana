@@ -1,18 +1,21 @@
-<div class="autentificare-class">
 <body>
+  <div class="autentificare-class">
     <h1>Formular de autentificare</h1>
+
     <% if (mesajEroare) { %>
       <div class="eroare-autentificare">
         <strong>Eroare:</strong> <%= mesajEroare %>
       </div>
     <% } %>
-    <form action="/verificare-autentificare" method="POST">
-        <label for="utilizator">Uilizator: </label>
-        <input type="text" id="utilizator" name="utilizator" required><br><br>
-        <label for="paroal">Parola:</label>
-        <input type="password" id="parola" name="parola" required><br><br>
 
-        <button type="submit">Autentificare</button>
-        </form>
-    </body>
-</div>
+    <form action="/verificare-autentificare" method="POST">
+      <label for="username">Utilizator:</label>
+      <input type="text" id="username" name="username" required><br><br>
+
+      <label for="parola">Parola:</label>
+      <input type="password" id="parola" name="parola" required><br><br>
+
+      <button type="submit">Autentificare</button>
+    </form>
+  </div>
+</body>
