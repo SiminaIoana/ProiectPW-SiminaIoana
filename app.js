@@ -4,8 +4,10 @@ const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
 const fs = require('fs').promises; // Folosim varianta cu promises pentru operații asincrone
 const app = express();
+const sqlite3=require('sqlite3').verbose();
 const session=require('express-session');
 app.use(cookieParser());
+
 const port = 6789;
 
 //configurare pentru sesiune
@@ -42,10 +44,20 @@ app.use(bodyParser.urlencoded({ extended: true }));
      res.locals.prenume = req.session.utilizator?.prenume || null;
      next();
  });
-// ruta principală
-//app.get('/', (req, res) => res.send('Hello World'));
-//ruta catre index
 
+
+ //conexiune BAZA DE DATE
+ // creez conexiunea la baza de date SQLite
+const db = new sqlite3.Database("cumparaturi.db", (err) => {
+  if (err) {
+    console.error("A apărut o eroare la conectarea la baza de date.");
+  } else {
+    console.log("Conectarea la baza de date s-a făcut cu succes.");
+  }
+});
+
+
+//index
 app.get('/',(req,res)=>{
     const utilizator=req.cookies.utilizator || null;
     res.render('index');  //se trimit datele despre utilizator cu tot cu nume
@@ -83,6 +95,7 @@ app.get('/chestionar', async (req, res) => {
     }
 });
 
+//functie pentru verificare aautentificarii corecte, functie asincrona
 app.post("/verificare-autentificare", async(req, res) => {
   console.log("Datele introduse la autentificare: ", req.body);
 
@@ -138,7 +151,9 @@ try{
 //     //res.send("Cererea a fost primita, Consola!!!");
 //    // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
 // })
-// formula asincron
+
+
+// formular asincron
 app.post('/rezultat-chestionar', async (req, res) => {
     try {
         // Afișăm răspunsurile pentru debugging
@@ -179,6 +194,78 @@ app.post('/rezultat-chestionar', async (req, res) => {
     }
 });
 
+
+
+//ruta pentru creearea BD
+app.get('/creare-bd',(req,res) => {
+    const bazaDeDate=new sqlite3.Database('cumparaturi.db');
+
+    bazaDeDate.serialize(()=>
+    {
+        bazaDeDate.run(
+      `CREATE TABLE IF NOT EXISTS produse (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nume TEXT NOT NULL,
+      pret REAL NOT NULL)`,
+      (err)=>
+      {
+        if(err){
+             console.error("Eroare la crearea tabelului: ", err.message);
+          return res.status(500).send("Eroare la crearea tabelei produse.");
+        }
+        console.log("Tabela produse a fost creată cu succes.");
+        res.redirect("/");
+      }
+    );
+    });
+    bazaDeDate.close;
+});
+
+
+//inserare in BD
+app.get("/inserare-bd",(req,res) =>{
+    const bazaDeDate=new sqlite3.Database('cumparaturi.db',(err)=>{
+          if (err) {
+            console.error('Eroare la deschiderea bazei de date:', err.message);
+            res.status(500).send('Eroare la conectarea la baza de date');
+            return;
+        }
+    });
+
+    //produsele pe care le vom adauga
+    const produse =[
+        {nume:'Memorie RAM 16GB', pret: 300},
+        {nume:'Placa VIDEO NVIDIA', pret: 1900},
+        {nume:'SSD 1TB',pret:400},
+        {nume:'Placa de baza MSI', pret: 700},
+        {nume:'Mouse Lenovo', pret:150}
+
+    ];
+
+    //inserare in baza de date
+    const insertQ=`INSERT INTO produse (nume, pret) VALUES (?,?)`;
+
+    //tranzactie
+    bazaDeDate.serialize(()=>{
+        const st=bazaDeDate.prepare(insertQ);
+
+        for(let p of produse)
+        {
+            st.run(p.nume,p.pret);
+        }
+
+        st.finalize((err) =>{
+            if(err)
+            {
+                console.error("Eroare la inserare produse: ", err.message);
+                return res.status(500).send("Eroare la inserare.");
+            }
+            console.log('Produsele au fost introduse cu succes in baza de date.');
+            res.redirect("/");
+        });
+    });
+    bazaDeDate.close();
+});
 //delogare
 app.post('/logout', (req,res) =>{
     req.session.destroy(err =>
