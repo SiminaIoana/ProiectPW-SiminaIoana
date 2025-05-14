@@ -1,17 +1,39 @@
 <div class="index-page">
-    <body>
-    
-        <% if(!utilizator) { %>
-            <h2>Te rugăm să te autentifici!</h2>
-            <a href="/autentificare">Autentificare</a>
-       <% } %>
-      <form action="/creare-bd" method="GET">
-       <button type="submit">Creare Baza de Date</button>
-       </form>
+  <body>
 
-       <form action="inserare-bd" method="GET">
-        <button type="submit">Încărcare BD</button>
-        </form>
-        
-    </body>
-</a> 
+    <% if (!utilizator) { %>
+      <h2>Te rugăm să te autentifici!</h2>
+      
+    <% } %>
+
+    <form action="/creare-bd" method="GET">
+      <button type="submit">Creare Baza de Date</button>
+    </form>
+
+    <form action="/incarcare-bd" method="GET">
+      <button type="submit">Încărcare BD</button>
+    </form>
+
+    <% if (produse && produse.length > 0) { %>
+      <h2>Produsele magazinului nostru</h2>
+      <ul style="list-style-type: none; padding: 0;">
+        <% produse.forEach(produs => { %>
+          <li style="margin-bottom: 20px; border: 1px solid #ccc; padding: 10px;">
+            <strong><%= produs.nume %></strong><br>
+            Preț: <%= produs.pret %> lei<br>
+
+            <% if (utilizator) { %>
+              <form method="POST" action="/adaugare-cos" style="display: inline;">
+                <input type="hidden" name="idProdus" value="<%= produs.id %>">
+                <button type="submit">Adaugă în coș!</button>
+              </form>
+            <% } else { %>
+              <span style="color: red;">Autentifică-te pentru a adăuga în coș</span>
+            <% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+
+  </body>
+</div>

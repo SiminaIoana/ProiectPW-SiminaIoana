@@ -18,12 +18,6 @@ app.use(session({
 }));
 
 
-// //utilizatori pentru autentificare tema2 Lab11
-// const utilizatori={
-//     "admin":"1234",
-//     "ioana":"parola1",
-//     "simina":"parola2"
-// };
 
 app.set('view engine', 'ejs');
 
@@ -58,10 +52,10 @@ const db = new sqlite3.Database("cumparaturi.db", (err) => {
 
 
 //index
-app.get('/',(req,res)=>{
-    const utilizator=req.cookies.utilizator || null;
-    res.render('index');  //se trimit datele despre utilizator cu tot cu nume
-})
+app.get("/", (req, res) => {
+    res.render("index", { produse: null, utilizator: req.session.utilizator });
+});
+
 
 //ruta catre pagina de autentificare
 app.get('/autentificare',(req,res)=>
@@ -266,6 +260,26 @@ app.get("/inserare-bd",(req,res) =>{
     });
     bazaDeDate.close();
 });
+
+
+//incarcarea bazei de date in site
+app.get("/incarcare-bd", (req, res) => {
+    const db = new sqlite3.Database("cumparaturi.db");
+
+    db.all("SELECT * FROM produse", (err, rows) => {
+        if (err) {
+            console.error("Eroare la interogare:", err.message);
+            res.status(500).send("Eroare la citirea bazei de date.");
+        } else {
+            // Render cu produse doar când apeși pe buton
+            res.render("index", { produse: rows, utilizator: req.session.utilizator });
+        }
+    });
+
+    db.close();
+});
+
+
 //delogare
 app.post('/logout', (req,res) =>{
     req.session.destroy(err =>
