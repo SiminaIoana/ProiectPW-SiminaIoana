@@ -33,10 +33,11 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 //pentru ca toate view-urile sa vada sesiunea
  app.use((req, res, next) => {
-     res.locals.utilizator = req.session.utilizator;
-     res.locals.nume = req.session.utilizator?.nume || null;
-     res.locals.prenume = req.session.utilizator?.prenume || null;
-     next();
+     const utilizator = req.session?.utilizator;
+    res.locals.utilizator = utilizator;
+    res.locals.nume = utilizator?.nume || null;
+    res.locals.prenume = utilizator?.prenume || null;
+    next();
  });
 
 
@@ -319,7 +320,12 @@ app.get("/incarcare-bd", (req, res) => {
     db.close();
 });
 
-
+app.get("/admin",(req,res) =>{
+    if(!req.session.utilizator || req.session.utilizator.rol !== "admin")
+    {    return res.status(400).send("Acces interzis, nu sunteti admin!");
+    }
+    res.render("admin");
+});
 //delogare
 app.post('/logout', (req,res) =>{
     req.session.destroy(err =>
