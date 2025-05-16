@@ -24,11 +24,12 @@
 
             <% if (utilizator) { %>
               <form method="POST" action="/adaugare-cos" style="display: inline;">
-                <input type="hidden" name="idProdus" value="<%= produs.id %>">
+                <input type="hidden" name="id" value="<%= produs.id %>">
                 <button type="submit">Adaugă în coș!</button>
               </form>
             <% } else { %>
-              <span style="color: red;">Autentifică-te pentru a adăuga în coș</span>
+              <button type="submit" disabled>Adaugă în coș!</button>
+              
             <% } %>
           </li>
         <% }); %>

@@ -53,7 +53,21 @@ const db = new sqlite3.Database("cumparaturi.db", (err) => {
 
 //index
 app.get("/", (req, res) => {
-    res.render("index", { produse: null, utilizator: req.session.utilizator });
+    const user=req.cookies.utilizator || null;
+
+    db.all(`SELECT * FROM produse`,[],(err,rows)=> {
+    if (err) {
+      console.error(
+        "Eroare la încărcarea produselor din baza de date în ruta /."
+      );
+      return res.status(500).send("Eroare server.");
+    }
+    res.render("index", {
+      successMessage: null,
+      utilizator: req.session.utilizator,
+      produse: rows,
+    });
+});
 });
 
 
@@ -123,30 +137,54 @@ try{
 });
 
 
-// //procesarea autentificarii->verificare-autentificare
-// app.post('/verificare-autentificare', (req,res) =>{
-//     //verificarea numelui de utilizator
-//     console.log(req.body);
-    
-//     const {utilizator,parola}=req.body;
+//adaugare in cosul de cumparaturi
+app.post('/adaugare-cos',(req,res) =>{
+     if(!req.session.utilizator)
+        return res.redirect("/autentificare");
 
-//     if(utilizatori[utilizator] && utilizatori[utilizator]===parola)
-//     {
-//         req.session.utilizator = utilizator; // salvăm în sesiune
-//         //res.cookie('utilizator',utilizator);
-//         //redirectionare catre pagina principala
-//         res.redirect('/');
-//     }
-//     else{
-//         res.cookie('mesajEroare','Utilizator sau parola gresite!');
-//         res.redirect('/autentificare');
-//     }
-    
-//     //res.send("Cererea a fost primita, Consola!!!");
-//    // res.send("Felicitări! V-ați autentificat cu succes! Verificați consola.")
-// })
+     //initializare cos daca nu exista
+     if(!req.session.cos)
+        req.session.cos=[];
+
+     
+     //adaugarea in cos a produsului
+     const idProd=parseInt(req.body.id);
+     req.session.cos.push(idProd);
+
+     console.log("Coșul dumneavoastră: ", req.session.cos);
+     res.redirect('/');
+});
 
 
+app.get('/vizualizare-cos',(req,res) => {
+    if(!req.session.utilizator)
+    {
+        return res.redirect("/autentificare");
+    }
+
+    const cos=req.session.cos || [];
+
+    if(cos.length===0)
+    {
+        return res.render("vizualizare-cos",{produse: [] });
+    }
+
+    const ph=cos.map(()=> '?').join(',');
+
+    const sql=`SELECT * FROM produse WHERE id IN  (${ph})`;
+
+    db.all(sql,cos,(err,rows) => {
+        if(err)
+        {
+            console.err("Eroare la gasirea produselor din cos",err.message);
+            return res.status(500).send("Eroare la incarcarea produselor din cos.");
+        }
+
+        res.render('vizualizare-cos',{produse: rows, mesaj:null});
+    });
+
+ 
+});
 // formular asincron
 app.post('/rezultat-chestionar', async (req, res) => {
     try {

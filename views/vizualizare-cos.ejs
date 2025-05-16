@@ -1,0 +1,18 @@
+<div class="cart-class">
+    <h1>Coșul meu de cumpărături!</h1>
+    <p>Vizualizare coș</p>
+
+    <% if(!produse || produse.length===0 ) { %>
+        <p>Nu există niciun produs adăugat în coș!</p>
+    <% } else { %>
+        <ul>
+            <% produse.forEach( prod=> { %>
+                <li>
+                    <%= prod.nume %> - <%= prod.pret %> RON
+                </li>
+            <% }) %>
+        </ul>
+    <% } %>
+
+    <a href="/">Înapoi la meniul principal!</a>
+</div>
