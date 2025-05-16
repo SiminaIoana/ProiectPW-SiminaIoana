@@ -107,19 +107,21 @@ app.get('/chestionar', async (req, res) => {
 app.post("/verificare-autentificare", async(req, res) => {
   console.log("Datele introduse la autentificare: ", req.body);
 
-  const { username, parola } = req.body;
+  const { username, parola} = req.body;
 try{
   const rawdata=await fs.readFile('utilizatori.json','utf8');
   const listaUtilizatori=JSON.parse(rawdata);
-  const user = listaUtilizatori.find ( u => u.username === username && u.parola === parola);
+  const user = listaUtilizatori.find ( u => u.username === username && u.parola === parola );
   
   if (user) {
         req.session.utilizator = {
             username: user.username,
             nume: user.nume || "",
-            prenume: user.prenume || ""
+            prenume: user.prenume || "",
+            rol: user.rol || ""
         };
-        res.redirect('/');
+        res.redirect("/");
+        
     }
     else {
         res.cookie("mesajEroare", "Utilizator sau parola gresite!");

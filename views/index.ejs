@@ -14,6 +14,13 @@
       <button type="submit">Încărcare BD</button>
     </form>
 
+    <% if(utilizator && utilizator.rol === "admin") { %>
+      <form action="/admin" style="display: inline">
+      <button type="submit">Pagina admin</button>
+    </form>
+    <% } %>
+
+    
     <% if (produse && produse.length > 0) { %>
       <h2>Produsele magazinului nostru</h2>
       <ul style="list-style-type: none; padding: 0;">
