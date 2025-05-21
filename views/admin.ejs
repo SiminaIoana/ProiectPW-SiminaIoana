@@ -1,3 +1,13 @@
 <div class="admin-page">
     <h1>Bun venit, admin!</h1>
+
+    <h2>Introduceti produse in baza de date</h2>
+    <form action="/inserare-bd" method="POST">
+        <label for="nume" >Nume produs:</label><br>
+        <input type="text" id="nume" name="nume", required /><br>
+        <label for="pret">Preț produs:</label><br>
+        <input type="number" id="pret" name="pret" required /><br>
+
+        <button type="submit">Adaugă produs</button>
+    </form>
 </div>

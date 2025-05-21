@@ -73,12 +73,22 @@ header {
     margin: 20px auto;
   }
 
-  .navbar
-  {
-    
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 10px 0;
-    text-align: center;
-  }
+ nav {
+  background-color: #A7C7E7;
+  display: flex;
+  gap: 30px;
+  justify-content: center;
+  padding: 10px 30px;
+  font-family: Arial, Helvetica, sans-serif;
+ }
+
+ nav a{
+  color:black;
+  font-weight: 400;
+
+ }
+
+ nav a:hover{
+  background-color: #ffc6ca;
+ }
+  

@@ -257,54 +257,36 @@ app.get('/creare-bd',(req,res) => {
 });
 
 
-//inserare in BD
-app.get("/inserare-bd",(req,res) =>{
-    const bazaDeDate=new sqlite3.Database('cumparaturi.db',(err)=>{
-          if (err) {
-            console.error('Eroare la deschiderea bazei de date:', err.message);
-            res.status(500).send('Eroare la conectarea la baza de date');
-            return;
-        }
-    });
+app.post("/inserare-bd", (req, res) => {
+  // extrage date din corpul cererii (body)
+  const { nume, pret } = req.body;
 
-    //produsele pe care le vom adauga
-    const produse =[
-        {nume:'Memorie RAM 16GB', pret: 300},
-        {nume:'Placa VIDEO NVIDIA', pret: 1900},
-        {nume:'SSD 1TB',pret:400},
-        {nume:'Placa de baza MSI', pret: 700},
-        {nume:'Mouse Lenovo', pret:150}
+  if (!nume || !pret) {
+    return res.status(400).send("Lipsesc datele necesare pentru produs.");
+  }
 
-    ];
+  const bazaDeDate = new sqlite3.Database("cumparaturi.db");
 
-    //inserare in baza de date
-    const insertQ=`INSERT INTO produse (nume, pret) VALUES (?,?)`;
+  bazaDeDate.run(
+    `INSERT INTO produse (nume, pret) VALUES (?, ?)`,
+    [nume, pret],
+    function (err) {
+      if (err) {
+        console.error("Eroare la inserarea produsului:", err.message);
+        return res.status(500).send("Eroare la inserarea produsului.");
+      }
+      console.log(`Produsul ${nume} a fost adăugat cu succes cu id-ul ${this.lastID}.`);
+      // după inserare, poți redirecționa înapoi pe pagina admin sau oriunde vrei
+      res.redirect("/admin");
+    }
+  );
 
-    //tranzactie
-    bazaDeDate.serialize(()=>{
-        const st=bazaDeDate.prepare(insertQ);
-
-        for(let p of produse)
-        {
-            st.run(p.nume,p.pret);
-        }
-
-        st.finalize((err) =>{
-            if(err)
-            {
-                console.error("Eroare la inserare produse: ", err.message);
-                return res.status(500).send("Eroare la inserare.");
-            }
-            console.log('Produsele au fost introduse cu succes in baza de date.');
-            res.redirect("/");
-        });
-    });
-    bazaDeDate.close();
+  bazaDeDate.close();
 });
 
 
 //incarcarea bazei de date in site
-app.get("/incarcare-bd", (req, res) => {
+app.post("/incarcare-bd", (req, res) => {
     const db = new sqlite3.Database("cumparaturi.db");
 
     db.all("SELECT * FROM produse", (err, rows) => {
@@ -322,7 +304,8 @@ app.get("/incarcare-bd", (req, res) => {
 
 app.get("/admin",(req,res) =>{
     if(!req.session.utilizator || req.session.utilizator.rol !== "admin")
-    {    return res.status(400).send("Acces interzis, nu sunteti admin!");
+    {   
+         return res.status(400).send("Acces interzis, nu sunteti admin!");
     }
     res.render("admin");
 });

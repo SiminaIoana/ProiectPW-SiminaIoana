@@ -13,28 +13,28 @@
   <header>
     <h1>Componente PC</h1>
   </header>
+  <nav>
+      <a href="/">Meniul principal</a>
+      <a href="/chestionar">Chestionar</a>
+      <a href="/autentificare">Autentificare</a>
+      <a href="/vizualizare-cos">Cosul de cumparaturi</a>
+      <% if (utilizator) { %>
+        
+      <% } %>
+  </nav>
 
    <% if (utilizator) { %>
 
       <div class="autentificare-info">
           Autentificat ca: <strong><%= utilizator.prenume %></strong>
-          <h2>Bine ai venit, <%= utilizator.prenume %>!</h2>
           <form action="/logout" method="POST" style="display:inline;">
               <button type="submit">Delogare</button>
           </form>
+          <h2>Bine ai venit, <%= utilizator.prenume %>!</h2>
+          
       </div>
   <% } %>
-  <nav>
-    <ul class="navbar">
-      <li><a href="/">Meniul principal</a></li>
-      <li><a href="/chestionar">Chestionar</a></li>
-      <li><a href="/autentificare">Autentificare</a></li>
-      <li><a href="/vizualizare-cos">Cosul de cumparaturi</a></li>
-      <% if (utilizator) { %>
-        
-      <% } %>
-    </ul>
-  </nav>
+  
 
 
   <main>
