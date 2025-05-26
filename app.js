@@ -17,7 +17,7 @@ app.use(session({
     saveUninitialized:true,
 }));
 
-
+const TIMP_BLOCAT=60*1000;
 
 app.set('view engine', 'ejs');
 
@@ -55,21 +55,13 @@ const db = new sqlite3.Database("cumparaturi.db", (err) => {
 //index
 app.get("/", (req, res) => {
     const user=req.cookies.utilizator || null;
-
-    db.all(`SELECT * FROM produse`,[],(err,rows)=> {
-    if (err) {
-      console.error(
-        "Eroare la încărcarea produselor din baza de date în ruta /."
-      );
-      return res.status(500).send("Eroare server.");
-    }
     res.render("index", {
       successMessage: null,
       utilizator: req.session.utilizator,
-      produse: rows,
+      produse: null,
     });
 });
-});
+
 
 
 //ruta catre pagina de autentificare
@@ -286,7 +278,7 @@ app.post("/inserare-bd", (req, res) => {
 
 
 //incarcarea bazei de date in site
-app.post("/incarcare-bd", (req, res) => {
+app.get("/incarcare-bd", (req, res) => {
     const db = new sqlite3.Database("cumparaturi.db");
 
     db.all("SELECT * FROM produse", (err, rows) => {
@@ -307,7 +299,9 @@ app.get("/admin",(req,res) =>{
     {   
          return res.status(400).send("Acces interzis, nu sunteti admin!");
     }
-    res.render("admin");
+    res.render("admin",{
+        successMessage:"Produs adăugat cu succes!"
+    });
 });
 //delogare
 app.post('/logout', (req,res) =>{

@@ -10,4 +10,10 @@
 
         <button type="submit">Adaugă produs</button>
     </form>
+
+    <% if (successMessage) { %>
+        <div id="success-message" class="fade-out">
+        <%= successMessage %>
+    </div>
+    <% } %>
 </div>
