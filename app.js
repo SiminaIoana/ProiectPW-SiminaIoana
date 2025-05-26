@@ -17,8 +17,10 @@ app.use(session({
     saveUninitialized:true,
 }));
 
-const TIMP_BLOCAT=60*1000;
-
+const TIMP_BLOCAT=0.3*60*1000;
+//retinem IP care o sa fie blocat
+const IPblocat=new Map();
+const incercari=new Map();
 app.set('view engine', 'ejs');
 
 app.use(expressLayouts);
@@ -29,6 +31,23 @@ app.use(express.static('public'));
 // parsarea datelor din formulare
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+
+app.use((req, res, next) => {
+    const ip = req.ip;
+
+    if (IPblocat.has(ip)) {
+        const timpDeblocare = IPblocat.get(ip);
+
+        if (Date.now() < timpDeblocare) {
+            return res.status(403).send('Acces Blocat!');
+        } else {
+            IPblocat.delete(ip); // Eliberăm blocarea când a expirat
+            incercari.delete(ip);
+        }
+    }
+
+    next();
+});
 
 
 //pentru ca toate view-urile sa vada sesiunea
@@ -250,7 +269,7 @@ app.get('/creare-bd',(req,res) => {
 
 
 app.post("/inserare-bd", (req, res) => {
-  // extrage date din corpul cererii (body)
+  // extrage date 
   const { nume, pret } = req.body;
 
   if (!nume || !pret) {
@@ -268,7 +287,7 @@ app.post("/inserare-bd", (req, res) => {
         return res.status(500).send("Eroare la inserarea produsului.");
       }
       console.log(`Produsul ${nume} a fost adăugat cu succes cu id-ul ${this.lastID}.`);
-      // după inserare, poți redirecționa înapoi pe pagina admin sau oriunde vrei
+     
       res.redirect("/admin");
     }
   );
@@ -286,7 +305,7 @@ app.get("/incarcare-bd", (req, res) => {
             console.error("Eroare la interogare:", err.message);
             res.status(500).send("Eroare la citirea bazei de date.");
         } else {
-            // Render cu produse doar când apeși pe buton
+            
             res.render("index", { produse: rows, utilizator: req.session.utilizator });
         }
     });
@@ -316,4 +335,22 @@ app.post('/logout', (req,res) =>{
     );
 });
 
+app.use((req, res, next) => {
+    const ip = req.ip;
+
+    var count=incercari.get(ip) || 0;
+    count++;
+    incercari.set(ip,count);
+    // Blocăm IP-ul doar dacă nu este deja blocat (ca să nu reseteze timerul la fiecare cerere 404)
+    if (count >= 3) {
+    IPblocat.set(ip, Date.now() + TIMP_BLOCAT);
+    incercari.delete(ip); // resetăm numărătoarea după blocare
+    console.log(`IP blocat pentru că a depășit 3 încercări: ${ip}`);
+    return res.status(403).send('Ai fost blocat temporar pentru prea multe încercări de accesare a resurselor inexistente.');
+  }
+
+  console.log(`IP ${ip} a avut încercarea ${count} de acces la resursa inexistentă.`);
+
+  res.status(404).send('Resursă inexistentă.');
+});
 app.listen(port, () => console.log(`Serverul rulează la adresa http://localhost:${port}/`));
