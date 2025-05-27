@@ -23,9 +23,9 @@ h1{
 }
 
 .btn-submit{
-    background-color:#c4dffc;
+    
+   background-color:#c4dffc;
     border-radius: 10px;
-   
 }
 .btn-submit:hover{
     background-color: #ffc6ca;
@@ -72,7 +72,59 @@ header {
     max-width: 500px;
     margin: 20px auto;
   }
+.cart-class table {
 
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-family: Arial, sans-serif;
+    background-color: #fefefe;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+.cart-class thead {
+    background-color: #ffc6ca;
+    color: black;
+}
+.cart-class th, .cart-class td {
+    padding: 12px 15px;
+    border: 1px solid #ccc;
+    text-align: left;
+}
+
+ button {
+  
+  background-color:#c4dffc;
+  border-radius: 5px;
+ }
+ button:hover {
+  background-color: #ffc6ca;
+}
+.autentificare-class {
+  display: flex;
+  flex-direction: column;  
+  align-items: center;      
+  gap: 15px;
+  border: 2px solid #A7C7E7;
+  border-radius: 10px;
+  box-shadow: 0 0 10px #A7C7E7; /* strălucire externă */
+  padding: 15px;
+  background: linear-gradient(90deg,  #FADADD,#f3f5f6); /* gradient pastel */
+  text-align: justify;
+  color: #333;
+}
+.admin-page{
+display: flex;
+  flex-direction: column;  
+  align-items: center;      
+  gap: 15px;
+  border: 2px solid #A7C7E7;
+  border-radius: 10px;
+  box-shadow: 0 0 10px #A7C7E7; /* strălucire externă */
+  padding: 15px;
+  background: linear-gradient(90deg,  #FADADD,#f3f5f6); /* gradient pastel */
+  text-align: justify;
+  color: #333;
+}
  nav {
   background-color: #A7C7E7;
   display: flex;

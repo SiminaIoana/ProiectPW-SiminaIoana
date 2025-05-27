@@ -17,21 +17,25 @@ app.use(session({
     saveUninitialized: true,
 }));
 
-// Constante pentru limitarea încercărilor
-const TIMP_BLOCAT = 0.2 * 60 * 1000; 
-const MAX_INCERCARI_IP = 5; // Numărul maxim de încercări per IP 
+// Constante pentru limitarea încercărilor - INTERVAL SCURT
+const TIMP_BLOCAT_SCURT = 0.3 * 60 * 1000; 
+const MAX_INCERCARI_SCURT = 3; // 3 încercări în interval scurt
 
+// Constante pentru limitarea încercărilor - INTERVAL LUNG  
+const TIMP_BLOCAT_LUNG = 0.3 * 60 * 1000; 
+const MAX_INCERCARI_LUNG = 10; // 10 încercări în interval lung
+const INTERVAL_LUNG = 10 * 60 * 1000; 
 // Constante pentru protecția împotriva resurselor necunoscute
 const TIMP_BLOCAT_404 = 0.3 * 60 * 1000; 
-const MAX_INCERCARI_404 = 3; // Numărul maxim de încercări 
+const MAX_INCERCARI_404 = 3;
 
 // Map-uri pentru urmărirea încercărilor și blocărilor 
-const IPblocat = new Map(); // IP -> timestamp deblocare 
-const incercariIP = new Map(); // IP -> numărul de încercări (pentru autentificare)
+const IPblocat = new Map(); // IP -> { timestamp, tip: 'scurt'|'lung' }
+const incercariIP = new Map(); // IP -> { scurt: count, lung: count, ultimaIncercare: timestamp }
 
 // Map-uri separate pentru 404-uri
-const IPblocat404 = new Map(); // IP -> timestamp deblocare pentru 404
-const incercari404 = new Map(); // IP -> numărul de încercări 404
+const IPblocat404 = new Map();
+const incercari404 = new Map();
 
 app.set('view engine', 'ejs');
 app.use(expressLayouts);
@@ -45,23 +49,31 @@ app.use((req, res, next) => {
 
     // Verificăm blocarea pentru autentificare
     if (IPblocat.has(ip)) {
-        const timpDeblocare = IPblocat.get(ip);
+        const blocaj = IPblocat.get(ip);
 
-        if (Date.now() < timpDeblocare) {
-            const minuteRamase = Math.ceil((timpDeblocare - Date.now()) / (60 * 1000));
-            return res.status(429).json({
-                error: 'IP blocat din cauza prea multor încercări eșuate',
-                message: `Încercați din nou în ${minuteRamase} minute`,
-                timpDeblocare: new Date(timpDeblocare).toISOString()
+        if (Date.now() < blocaj.timestamp) {
+            const minuteRamase = Math.ceil((blocaj.timestamp - Date.now()) / (60 * 1000));
+            const tipBlocare = blocaj.tip === 'lung' ? 'extinsă' : 'temporară';
+            
+            return res.status(403).json({
+                error: `IP blocat - blocare ${tipBlocare}`,
+                message: `Prea multe încercări eșuate. Încercați din nou în ${minuteRamase} minute`,
+                timpDeblocare: new Date(blocaj.timestamp).toISOString()
             });
         } else {
             // Eliberăm blocarea când a expirat
             IPblocat.delete(ip);
-            incercariIP.delete(ip);
+            // Pentru blocarea scurtă, resetăm doar contorul scurt
+            // Pentru blocarea lungă, nu resetăm nimic (contorul lung se păstrează)
+            if (blocaj.tip === 'scurt') {
+                const dateIP = incercariIP.get(ip) || { scurt: 0, lung: 0, ultimaIncercare: 0 };
+                dateIP.scurt = 0; // resetăm doar contorul scurt
+                incercariIP.set(ip, dateIP);
+            }
         }
     }
 
-    
+    // Verificăm blocarea pentru 404-uri
     if (IPblocat404.has(ip)) {
         const timpDeblocare = IPblocat404.get(ip);
 
@@ -74,7 +86,6 @@ app.use((req, res, next) => {
                 <p><a href="/">Înapoi la pagina principală</a></p>
             `);
         } else {
-            // Eliberăm blocarea când a expirat
             IPblocat404.delete(ip);
             incercari404.delete(ip);
         }
@@ -103,30 +114,65 @@ const db = new sqlite3.Database("cumparaturi.db", (err) => {
 
 // Funcție pentru verificarea și actualizarea încercărilor pe IP 
 function verificaIncercariIP(ip) {
-    const incercariCurente = incercariIP.get(ip) || 0;
+    const acum = Date.now();
+    const dateIP = incercariIP.get(ip) || { scurt: 0, lung: 0, ultimaIncercare: 0 };
     
-    if (incercariCurente >= MAX_INCERCARI_IP) {
-        const timpDeblocare = Date.now() + TIMP_BLOCAT;
-        IPblocat.set(ip, timpDeblocare);
-        incercariIP.delete(ip);
+    // Resetăm contorul lung dacă a trecut intervalul complet
+    if (acum - dateIP.ultimaIncercare > INTERVAL_LUNG) {
+        dateIP.lung = 0;
+        dateIP.scurt = 0; // resetăm și scurt când resetăm lung
+    }
+    
+    console.log(`IP ${ip} - Verificare: scurt=${dateIP.scurt}/${MAX_INCERCARI_SCURT}, lung=${dateIP.lung}/${MAX_INCERCARI_LUNG}`);
+    
+    // PRIORITATE: Verificăm dacă următoarea încercare ne duce la intervalul lung
+    if (dateIP.lung + 1 >= MAX_INCERCARI_LUNG) {
+        const timpDeblocare = acum + TIMP_BLOCAT_LUNG;
+        IPblocat.set(ip, { timestamp: timpDeblocare, tip: 'lung' });
         return {
             blocat: true,
-            mesaj: `Prea multe încercări eșuate de pe acest IP. Blocat pentru ${TIMP_BLOCAT / (60 * 1000)} minute.`
+            mesaj: `Ați atins limita de ${MAX_INCERCARI_LUNG} încercări eșuate într-o oră. Blocat pentru ${TIMP_BLOCAT_LUNG / (60 * 1000)} minute.`,
+            tip: 'lung'
+        };
+    }
+    
+    // Verificăm blocarea pe termen scurt doar dacă nu suntem aproape de intervalul lung
+    if (dateIP.scurt >= MAX_INCERCARI_SCURT) {
+        const timpDeblocare = acum + TIMP_BLOCAT_SCURT;
+        IPblocat.set(ip, { timestamp: timpDeblocare, tip: 'scurt' });
+        return {
+            blocat: true,
+            mesaj: `${MAX_INCERCARI_SCURT} încercări consecutive eșuate. Blocat pentru ${TIMP_BLOCAT_SCURT / (60 * 1000)} minute.`,
+            tip: 'scurt'
         };
     }
     
     return { blocat: false };
 }
 
-// Funcție pentru înregistrarea unei încercări eșuate (doar pe IP)
+// Funcție pentru înregistrarea unei încercări eșuate
 function inregistreazaIncercareEsuata(ip) {
-    const incercariCurenteIP = incercariIP.get(ip) || 0;
-    incercariIP.set(ip, incercariCurenteIP + 1);
+    const acum = Date.now();
+    const dateIP = incercariIP.get(ip) || { scurt: 0, lung: 0, ultimaIncercare: 0 };
+    
+    // Resetăm contorul lung dacă a trecut intervalul complet
+    if (acum - dateIP.ultimaIncercare > INTERVAL_LUNG) {
+        dateIP.lung = 0;
+    }
+    
+    dateIP.scurt += 1;
+    dateIP.lung += 1;
+    dateIP.ultimaIncercare = acum;
+    
+    incercariIP.set(ip, dateIP);
+    
+    console.log(`IP ${ip} - Încercări: scurt=${dateIP.scurt}/${MAX_INCERCARI_SCURT}, lung=${dateIP.lung}/${MAX_INCERCARI_LUNG}`);
 }
 
-// Funcție pentru resetarea încercărilor la autentificare reușită (doar pe IP)
+// Funcție pentru resetarea încercărilor la autentificare reușită
 function reseteazaIncercari(ip) {
     incercariIP.delete(ip);
+    IPblocat.delete(ip);
 }
 
 // Rutele existente
@@ -147,8 +193,7 @@ app.get('/autentificare', (req, res) => {
     });
 });
 
-
-// Funcție îmbunătățită pentru verificarea autentificării cu limitări doar pe IP
+// Funcție îmbunătățită pentru verificarea autentificării cu limitări pe interval scurt și lung
 app.post("/verificare-autentificare", async (req, res) => {
     console.log("Datele introduse la autentificare: ", req.body);
 
@@ -159,9 +204,10 @@ app.post("/verificare-autentificare", async (req, res) => {
         // Verificăm dacă IP-ul este blocat
         const verificareIP = verificaIncercariIP(ip);
         if (verificareIP.blocat) {
-            return res.status(429).json({
+            return res.status(403).json({
                 error: 'IP blocat',
-                message: verificareIP.mesaj
+                message: verificareIP.mesaj,
+                tip: verificareIP.tip
             });
         }
 
@@ -187,11 +233,9 @@ app.post("/verificare-autentificare", async (req, res) => {
             // Autentificare eșuată - înregistrăm încercarea pentru IP
             inregistreazaIncercareEsuata(ip);
             
-            const incercariRamase = MAX_INCERCARI_IP - (incercariIP.get(ip) || 0);
-            
             let mesajEroare = "Utilizator sau parolă greșite!";
-        
-            console.log(`Încercare eșuată pentru utilizatorul: ${username} de pe IP: ${ip}. Încercări rămase: ${incercariRamase}`);
+            
+            console.log(`Încercare eșuată pentru utilizatorul: ${username} de pe IP: ${ip}`);
             
             res.cookie("mesajEroare", mesajEroare);
             res.redirect("/autentificare");
@@ -202,8 +246,6 @@ app.post("/verificare-autentificare", async (req, res) => {
         res.status(500).send('Eroare la încărcarea datelor utilizatori');
     }
 });
-
-
 
 app.get('/chestionar', async (req, res) => {
     try {
@@ -403,7 +445,6 @@ app.post('/logout', (req,res) =>{
     }
     );
 });
-
 // Middleware pentru gestionarea 404-urilor (la sfârșitul tuturor rutelor)
 app.use((req, res, next) => {
     const ip = req.ip || req.connection.remoteAddress;
@@ -417,7 +458,7 @@ app.use((req, res, next) => {
     if (countNou >= MAX_INCERCARI_404) {
         const timpDeblocare = Date.now() + TIMP_BLOCAT_404;
         IPblocat404.set(ip, timpDeblocare);
-        incercari404.delete(ip); // resetăm numărătoarea după blocare
+        incercari404.delete(ip);
         
         console.log(`IP blocat pentru ${MAX_INCERCARI_404} încercări 404: ${ip}`);
         return res.status(403).send(`
@@ -432,8 +473,8 @@ app.use((req, res, next) => {
     
     // Trimitem răspunsul 404
     res.status(404).send(`
-        <h1>404 - Pagina nu a fost găsită</h1>`)
-        
+        <h1>404 - Pagina nu a fost găsită</h1>
+        <p><a href="/">Înapoi la pagina principală</a></p>
+    `);
 });
-
 app.listen(port, () => console.log(`Serverul rulează la adresa http://localhost:${port}/`));
