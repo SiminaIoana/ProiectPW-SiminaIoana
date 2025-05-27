@@ -14,13 +14,13 @@
     <h1>Componente PC</h1>
   </header>
   <nav>
+      <a href="/autentificare">Autentificare</a>
+      
+      <% if (utilizator) { %>
       <a href="/">Meniul principal</a>
       <a href="/chestionar">Chestionar</a>
-      <a href="/autentificare">Autentificare</a>
       <a href="/vizualizare-cos">Cosul de cumparaturi</a>
-      <% if (utilizator) { %>
-        
-      <% } %>
+       <% } %>
   </nav>
 
    <% if (utilizator) { %>

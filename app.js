@@ -2,154 +2,223 @@ const express = require('express');
 const expressLayouts = require('express-ejs-layouts');
 const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
-const fs = require('fs').promises; // Folosim varianta cu promises pentru operații asincrone
+const fs = require('fs').promises;
 const app = express();
-const sqlite3=require('sqlite3').verbose();
-const session=require('express-session');
+const sqlite3 = require('sqlite3').verbose();
+const session = require('express-session');
 app.use(cookieParser());
 
 const port = 6789;
 
-//configurare pentru sesiune
+// Configurare pentru sesiune
 app.use(session({
     secret: 'cheie-secreta',
-    resave:false,
-    saveUninitialized:true,
+    resave: false,
+    saveUninitialized: true,
 }));
 
-const TIMP_BLOCAT=0.3*60*1000;
-//retinem IP care o sa fie blocat
-const IPblocat=new Map();
-const incercari=new Map();
+// Constante pentru limitarea încercărilor
+const TIMP_BLOCAT = 0.2 * 60 * 1000; 
+const MAX_INCERCARI_IP = 5; // Numărul maxim de încercări per IP 
+
+// Constante pentru protecția împotriva resurselor necunoscute
+const TIMP_BLOCAT_404 = 0.3 * 60 * 1000; 
+const MAX_INCERCARI_404 = 3; // Numărul maxim de încercări 
+
+// Map-uri pentru urmărirea încercărilor și blocărilor 
+const IPblocat = new Map(); // IP -> timestamp deblocare 
+const incercariIP = new Map(); // IP -> numărul de încercări (pentru autentificare)
+
+// Map-uri separate pentru 404-uri
+const IPblocat404 = new Map(); // IP -> timestamp deblocare pentru 404
+const incercari404 = new Map(); // IP -> numărul de încercări 404
+
 app.set('view engine', 'ejs');
-
 app.use(expressLayouts);
-
-// directorul 'public' va conține toate resursele accesibile direct de către client
 app.use(express.static('public'));
-
-// parsarea datelor din formulare
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+// Middleware pentru verificarea blocării IP-urilor 
 app.use((req, res, next) => {
-    const ip = req.ip;
+    const ip = req.ip || req.connection.remoteAddress;
 
+    // Verificăm blocarea pentru autentificare
     if (IPblocat.has(ip)) {
         const timpDeblocare = IPblocat.get(ip);
 
         if (Date.now() < timpDeblocare) {
-            return res.status(403).send('Acces Blocat!');
+            const minuteRamase = Math.ceil((timpDeblocare - Date.now()) / (60 * 1000));
+            return res.status(429).json({
+                error: 'IP blocat din cauza prea multor încercări eșuate',
+                message: `Încercați din nou în ${minuteRamase} minute`,
+                timpDeblocare: new Date(timpDeblocare).toISOString()
+            });
         } else {
-            IPblocat.delete(ip); // Eliberăm blocarea când a expirat
-            incercari.delete(ip);
+            // Eliberăm blocarea când a expirat
+            IPblocat.delete(ip);
+            incercariIP.delete(ip);
+        }
+    }
+
+    
+    if (IPblocat404.has(ip)) {
+        const timpDeblocare = IPblocat404.get(ip);
+
+        if (Date.now() < timpDeblocare) {
+            const secundeRamase = Math.ceil((timpDeblocare - Date.now()) / 1000);
+            return res.status(403).send(`
+                <h1>Acces Blocat!</h1>
+                <p>Ați fost blocat temporar pentru că ați accesat prea multe resurse inexistente.</p>
+                <p>Încercați din nou în ${secundeRamase} secunde.</p>
+                <p><a href="/">Înapoi la pagina principală</a></p>
+            `);
+        } else {
+            // Eliberăm blocarea când a expirat
+            IPblocat404.delete(ip);
+            incercari404.delete(ip);
         }
     }
 
     next();
 });
 
-
-//pentru ca toate view-urile sa vada sesiunea
- app.use((req, res, next) => {
-     const utilizator = req.session?.utilizator;
+// Middleware pentru sesiune
+app.use((req, res, next) => {
+    const utilizator = req.session?.utilizator;
     res.locals.utilizator = utilizator;
     res.locals.nume = utilizator?.nume || null;
     res.locals.prenume = utilizator?.prenume || null;
     next();
- });
-
-
- //conexiune BAZA DE DATE
- // creez conexiunea la baza de date SQLite
-const db = new sqlite3.Database("cumparaturi.db", (err) => {
-  if (err) {
-    console.error("A apărut o eroare la conectarea la baza de date.");
-  } else {
-    console.log("Conectarea la baza de date s-a făcut cu succes.");
-  }
 });
 
+// Conexiune baza de date
+const db = new sqlite3.Database("cumparaturi.db", (err) => {
+    if (err) {
+        console.error("A apărut o eroare la conectarea la baza de date.");
+    } else {
+        console.log("Conectarea la baza de date s-a făcut cu succes.");
+    }
+});
 
-//index
+// Funcție pentru verificarea și actualizarea încercărilor pe IP 
+function verificaIncercariIP(ip) {
+    const incercariCurente = incercariIP.get(ip) || 0;
+    
+    if (incercariCurente >= MAX_INCERCARI_IP) {
+        const timpDeblocare = Date.now() + TIMP_BLOCAT;
+        IPblocat.set(ip, timpDeblocare);
+        incercariIP.delete(ip);
+        return {
+            blocat: true,
+            mesaj: `Prea multe încercări eșuate de pe acest IP. Blocat pentru ${TIMP_BLOCAT / (60 * 1000)} minute.`
+        };
+    }
+    
+    return { blocat: false };
+}
+
+// Funcție pentru înregistrarea unei încercări eșuate (doar pe IP)
+function inregistreazaIncercareEsuata(ip) {
+    const incercariCurenteIP = incercariIP.get(ip) || 0;
+    incercariIP.set(ip, incercariCurenteIP + 1);
+}
+
+// Funcție pentru resetarea încercărilor la autentificare reușită (doar pe IP)
+function reseteazaIncercari(ip) {
+    incercariIP.delete(ip);
+}
+
+// Rutele existente
 app.get("/", (req, res) => {
-    const user=req.cookies.utilizator || null;
+    const user = req.cookies.utilizator || null;
     res.render("index", {
-      successMessage: null,
-      utilizator: req.session.utilizator,
-      produse: null,
+        successMessage: null,
+        utilizator: req.session.utilizator,
+        produse: null,
+    });
+});
+
+app.get('/autentificare', (req, res) => {
+    const mesajEroare = req.cookies.mesajEroare || null;
+    res.clearCookie("mesajEroare");
+    res.render('autentificare', {
+        mesajEroare,
     });
 });
 
 
+// Funcție îmbunătățită pentru verificarea autentificării cu limitări doar pe IP
+app.post("/verificare-autentificare", async (req, res) => {
+    console.log("Datele introduse la autentificare: ", req.body);
 
-//ruta catre pagina de autentificare
-app.get('/autentificare',(req,res)=>
-{
-    const mesajEroare=req.cookies.mesajEroare || null;
+    const { username, parola } = req.body;
+    const ip = req.ip || req.connection.remoteAddress;
 
-    //stergem cookie-ul, altfel va aparea "eroare" mereu in pagina de autentificare
-    res.clearCookie("mesajEroare");
-    res.render('autentificare',{
-        mesajEroare,
+    try {
+        // Verificăm dacă IP-ul este blocat
+        const verificareIP = verificaIncercariIP(ip);
+        if (verificareIP.blocat) {
+            return res.status(429).json({
+                error: 'IP blocat',
+                message: verificareIP.mesaj
+            });
+        }
+
+        // Încărcăm lista de utilizatori
+        const rawdata = await fs.readFile('utilizatori.json', 'utf8');
+        const listaUtilizatori = JSON.parse(rawdata);
+        const user = listaUtilizatori.find(u => u.username === username && u.parola === parola);
+
+        if (user) {
+            // Autentificare reușită
+            reseteazaIncercari(ip);
+            
+            req.session.utilizator = {
+                username: user.username,
+                nume: user.nume || "",
+                prenume: user.prenume || "",
+                rol: user.rol || ""
+            };
+            
+            console.log(`Autentificare reușită pentru utilizatorul: ${username} de pe IP: ${ip}`);
+            res.redirect("/");
+        } else {
+            // Autentificare eșuată - înregistrăm încercarea pentru IP
+            inregistreazaIncercareEsuata(ip);
+            
+            const incercariRamase = MAX_INCERCARI_IP - (incercariIP.get(ip) || 0);
+            
+            let mesajEroare = "Utilizator sau parolă greșite!";
+        
+            console.log(`Încercare eșuată pentru utilizatorul: ${username} de pe IP: ${ip}. Încercări rămase: ${incercariRamase}`);
+            
+            res.cookie("mesajEroare", mesajEroare);
+            res.redirect("/autentificare");
+        }
+
+    } catch (error) {
+        console.error('Eroare la citirea JSON:', error);
+        res.status(500).send('Eroare la încărcarea datelor utilizatori');
+    }
 });
-});
 
 
-// ruta pentru chestionar - varianta asincronă
+
 app.get('/chestionar', async (req, res) => {
     try {
-        // Citim întrebările din JSON folosind metoda asincronă cu await
-        const rawdata = await fs.readFile('intrebari.json', 'utf8');  // await aici este esențial pentru asincron
+        const rawdata = await fs.readFile('intrebari.json', 'utf8');
         const intrebari = JSON.parse(rawdata);
         
-        // Trimitem întrebările către view
         res.render('chestionar', {
             title: "Chestionar despre Componente PC",
             intrebari: intrebari
-
         });
     } catch (error) {
         console.error('Eroare la citirea fișierului JSON:', error);
         res.status(500).send('Eroare la încărcarea chestionarului');
     }
 });
-
-//functie pentru verificare aautentificarii corecte, functie asincrona
-app.post("/verificare-autentificare", async(req, res) => {
-  console.log("Datele introduse la autentificare: ", req.body);
-
-  const { username, parola} = req.body;
-try{
-  const rawdata=await fs.readFile('utilizatori.json','utf8');
-  const listaUtilizatori=JSON.parse(rawdata);
-  const user = listaUtilizatori.find ( u => u.username === username && u.parola === parola );
-  
-  if (user) {
-        req.session.utilizator = {
-            username: user.username,
-            nume: user.nume || "",
-            prenume: user.prenume || "",
-            rol: user.rol || ""
-        };
-        res.redirect("/");
-        
-    }
-    else {
-        res.cookie("mesajEroare", "Utilizator sau parola gresite!");
-        res.redirect("/autentificare");
-    }
-
-
-}catch(error)
-{
-    console.error('Eroarea la citirea JSON:',error);
-    res.status(500).send('Eroare la incarcarea JSON');
-}
-
-  
-});
-
 
 //adaugare in cosul de cumparaturi
 app.post('/adaugare-cos',(req,res) =>{
@@ -335,22 +404,36 @@ app.post('/logout', (req,res) =>{
     );
 });
 
+// Middleware pentru gestionarea 404-urilor (la sfârșitul tuturor rutelor)
 app.use((req, res, next) => {
-    const ip = req.ip;
-
-    var count=incercari.get(ip) || 0;
-    count++;
-    incercari.set(ip,count);
-    // Blocăm IP-ul doar dacă nu este deja blocat (ca să nu reseteze timerul la fiecare cerere 404)
-    if (count >= 3) {
-    IPblocat.set(ip, Date.now() + TIMP_BLOCAT);
-    incercari.delete(ip); // resetăm numărătoarea după blocare
-    console.log(`IP blocat pentru că a depășit 3 încercări: ${ip}`);
-    return res.status(403).send('Ai fost blocat temporar pentru prea multe încercări de accesare a resurselor inexistente.');
-  }
-
-  console.log(`IP ${ip} a avut încercarea ${count} de acces la resursa inexistentă.`);
-
-  res.status(404).send('Resursă inexistentă.');
+    const ip = req.ip || req.connection.remoteAddress;
+    
+    // Incrementăm contorul pentru 404-uri
+    const count = incercari404.get(ip) || 0;
+    const countNou = count + 1;
+    incercari404.set(ip, countNou);
+    
+    // Blocăm IP-ul dacă depășește limita
+    if (countNou >= MAX_INCERCARI_404) {
+        const timpDeblocare = Date.now() + TIMP_BLOCAT_404;
+        IPblocat404.set(ip, timpDeblocare);
+        incercari404.delete(ip); // resetăm numărătoarea după blocare
+        
+        console.log(`IP blocat pentru ${MAX_INCERCARI_404} încercări 404: ${ip}`);
+        return res.status(403).send(`
+            <h1>Acces Blocat!</h1>
+            <p>Ați fost blocat temporar pentru că ați accesat prea multe resurse inexistente.</p>
+            <p>Blocat pentru ${TIMP_BLOCAT_404 / 1000} secunde.</p>
+            <p><a href="/">Înapoi la pagina principală</a></p>
+        `);
+    }
+    
+    console.log(`IP ${ip} - încercarea ${countNou}/${MAX_INCERCARI_404} pentru resursa inexistentă: ${req.originalUrl}`);
+    
+    // Trimitem răspunsul 404
+    res.status(404).send(`
+        <h1>404 - Pagina nu a fost găsită</h1>`)
+        
 });
+
 app.listen(port, () => console.log(`Serverul rulează la adresa http://localhost:${port}/`));
