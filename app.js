@@ -18,16 +18,16 @@ app.use(session({
 }));
 
 // Constante pentru limitarea încercărilor - INTERVAL SCURT
-const TIMP_BLOCAT_SCURT = 0.3 * 60 * 1000; 
+const TIMP_BLOCAT_SCURT = 0.1 * 60 * 1000; 
 const MAX_INCERCARI_SCURT = 3; // 3 încercări în interval scurt
 
 // Constante pentru limitarea încercărilor - INTERVAL LUNG  
-const TIMP_BLOCAT_LUNG = 0.3 * 60 * 1000; 
+const TIMP_BLOCAT_LUNG = 0.2 * 60 * 1000; 
 const MAX_INCERCARI_LUNG = 6; // 10 încercări în interval lung
 const INTERVAL_LUNG = 10 * 60 * 1000; 
 
 // Constante pentru protecția la accesarea unei rute care nu exiesta
-const TIMP_BLOCAT_404 = 0.3 * 60 * 1000; 
+const TIMP_BLOCAT_404 = 0.1 * 60 * 1000; 
 const MAX_INCERCARI_404 = 3;
 
 // Map-uri pentru urmărirea încercărilor și blocărilor 
